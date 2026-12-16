@@ -71,22 +71,7 @@ workflow:
           desc: ''
           title: 开始
           type: start
-          variables:
-            - label: 用户问题
-              max_length: 1000
-              options: []
-              required: true
-              type: paragraph
-              variable: query
-            - allowed_file_types:
-                - image
-              allowed_file_upload_methods:
-                - local_file
-                - remote_url
-              label: 图片
-              required: true
-              type: file
-              variable: image
+          variables: []
           id: start
         height: 120
         id: start
@@ -118,15 +103,15 @@ workflow:
                 如果图片里没有足够信息回答，直接回复「图中未显示」。
             - id: user-prompt
               role: user
-              text: '{{#start.query#}}'
+              text: '{{#sys.query#}}'
           title: 视觉问答
           type: llm
           vision:
             enabled: true
             configs:
               variable_selector:
-                - start
-                - image
+                - sys
+                - files
           id: llm
         height: 120
         id: llm

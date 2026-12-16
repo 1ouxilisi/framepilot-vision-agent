@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 图文问答 | **5/5** | 价格、规格、满减、小票合计、不可回答问题（产地） |
 | 视频帧流 | **MP4 抽 3 帧 + 4/4 问答** | OpenCV 从 `stream_demo.mp4` 按 10s 真实解码抽 0s/10s/20s；回答带时间戳引用；未提及的问题拒答 |
-| pytest | **11 passed** | 离线单测：图片问答、时间线、窗口过滤、upsert、MP4 抽帧、视频摄入、API |
+| pytest | **12 passed** | 离线单测：图片问答、时间线、窗口过滤、upsert、MP4 抽帧、视频摄入、Dify DSL 结构、API |
 | 模型 | Qwen3-VL-8B + DeepSeek-V4.1-Flash | 真实 API 调用约 31 秒，明细见 [`results/eval_results.md`](results/eval_results.md) |
 
 评测样例是脚本生成的合成中文信息卡与 25 秒示例 MP4，用于验证视频解码抽帧、视觉读取、JSON 解析、时间线存储和 grounding，不代表真实直播画面识别上限。
@@ -23,7 +23,7 @@
   2. 每帧调用视觉模型抽取 `scene / visible_text / products / price / promotions / risks`；
   3. 写入 SQLite 时间线（按 `timestamp_s + source` 去重）；
   4. 基于最近窗口的帧记录回答问题，返回 `grounded` 与时间戳引用；记录没有的信息明确回复「帧流中未提及」。
-- **Dify / 扣子素材**：`integrations/dify/vision-chat.dsl.yml` 可直接导入 Dify；`integrations/coze/workflow-blueprint.md` 是扣子节点级搭建清单。
+- **Dify / 扣子素材**：`integrations/dify/vision-chat.dsl.yml` 按 Dify 0.3.0 `advanced-chat` 结构编写（`sys.query` / `sys.files`，含结构测试，尚未在真实平台导入验证）；`integrations/coze/workflow-blueprint.md` 是扣子节点级搭建清单。
 
 ## 架构
 

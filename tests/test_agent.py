@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from pathlib import Path
+
+import yaml
 from fastapi.testclient import TestClient
 
 from app.agent import FramePilotAgent
@@ -143,6 +146,24 @@ def test_api_ingest_video() -> None:
     assert resp.status_code == 200
     assert [item["timestamp_s"] for item in resp.json()] == [0.0, 10.0, 20.0]
     assert len(client.get("/api/stream/timeline").json()) == 3
+
+
+def test_dify_dsl_uses_chatflow_system_variables() -> None:
+    data = yaml.safe_load(
+        Path("integrations/dify/vision-chat.dsl.yml").read_text(encoding="utf-8")
+    )
+    assert data["kind"] == "app"
+    assert data["version"] == "0.3.0"
+    assert data["app"]["mode"] == "advanced-chat"
+    graph = data["workflow"]["graph"]
+    nodes = {node["id"]: node["data"] for node in graph["nodes"]}
+    assert nodes["start"]["variables"] == []
+    llm = nodes["llm"]
+    assert llm["vision"]["enabled"] is True
+    assert llm["vision"]["configs"]["variable_selector"] == ["sys", "files"]
+    assert "{{#sys.query#}}" in llm["prompt_template"][1]["text"]
+    edges = {(edge["source"], edge["target"]) for edge in graph["edges"]}
+    assert edges == {("start", "llm"), ("llm", "answer")}
 
 
 def test_api_validation_requires_image() -> None:
