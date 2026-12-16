@@ -1,5 +1,7 @@
 # FramePilot · 图文对话 + 视频帧流智能体
 
+[![tests](https://github.com/1ouxilisi/framepilot-vision-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/1ouxilisi/framepilot-vision-agent/actions/workflows/tests.yml)
+
 > 只依据图片/视频帧里**看得见的内容**回答；缺失信息明确拒答；视频帧按时间戳存入时间线，回答带引用。
 
 ![sample](assets/samples/qa_price.png)
