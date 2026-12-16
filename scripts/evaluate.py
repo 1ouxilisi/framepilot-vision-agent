@@ -82,6 +82,8 @@ STREAM_FRAMES = [
     (10.0, "stream_10.png"),
     (20.0, "stream_20.png"),
 ]
+STREAM_VIDEO = "stream_demo.mp4"
+STREAM_INTERVAL_S = 10.0
 
 
 def is_refusal(text: str) -> bool:
@@ -126,9 +128,18 @@ def main() -> int:
         )
         print(("PASS" if passed else "FAIL"), "image", case["image"], "|", answer[:160])
 
-    for ts, filename in STREAM_FRAMES:
-        observation = agent.ingest_frame(ts, str(SAMPLES / filename))
-        print("FRAME", ts, json.dumps(observation.model_dump(), ensure_ascii=False)[:200])
+    video_records = agent.ingest_video(
+        str(SAMPLES / STREAM_VIDEO),
+        interval_s=STREAM_INTERVAL_S,
+        max_frames=len(STREAM_FRAMES),
+        source=STREAM_VIDEO,
+    )
+    for observation in video_records:
+        print(
+            "FRAME",
+            observation.timestamp_s,
+            json.dumps(observation.model_dump(), ensure_ascii=False)[:200],
+        )
 
     stream_rows: list[dict] = []
     for case in STREAM_CASES:
@@ -161,7 +172,7 @@ def main() -> int:
         f"- 视觉模型：`{client.vision_model}`",
         f"- 文本模型：`{client.text_model}`",
         f"- 图文问答：**{image_passed}/{len(image_rows)}**",
-        f"- 帧流抽取 + 问答：帧抽取 {len(STREAM_FRAMES)} 帧，问答 **{stream_passed}/{len(stream_rows)}**",
+        f"- 帧流抽取 + 问答：从 `{STREAM_VIDEO}` 抽取 {len(video_records)} 帧，问答 **{stream_passed}/{len(stream_rows)}**",
         f"- 总耗时：{total_seconds} 秒（真实 API 调用）",
         "",
         "## 一、图文问答",
@@ -180,8 +191,8 @@ def main() -> int:
         "",
         "## 二、视频帧流",
         "",
-        "三帧合成样例：`stream_00.png`（0s，新品价 ¥199 / 30ml）、"
-        "`stream_10.png`（10s，买一送一）、`stream_20.png`（20s，扫码领券 / 满 200 减 30）。",
+        "由 `stream_demo.mp4` 按 10s 间隔真实解码抽帧（0s / 10s / 20s）："
+        "0s 新品价 ¥199 / 30ml、10s 买一送一、20s 扫码领券 / 满 200 减 30。",
         "",
         "| # | 问题 | 回答 | grounded | 引用时间戳 | 结果 |",
         "|---|---|---|---|---|---|",
@@ -199,7 +210,7 @@ def main() -> int:
         "## 三、评测口径",
         "",
         "- 图文：回答包含期望事实判 PASS；不可回答题识别为「图中未显示 / 看不清」判 PASS。",
-        "- 帧流：帧观察记录来自真实 VLM；回答依据观察记录，且必须给出时间戳引用；"
+        "- 帧流：先用 OpenCV 从 MP4 按 10s 间隔解码抽帧，帧观察记录来自真实 VLM；回答依据观察记录，且必须给出时间戳引用；"
         "记录中没有的信息判为未提及。",
         "- 样例图片为脚本生成的中文信息卡，用于验证视觉读取、格式解析、"
         "时间线存储与 grounding，不代表真实直播画面识别上限。",

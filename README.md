@@ -9,24 +9,27 @@
 | 项目 | 结果 | 说明 |
 | --- | --- | --- |
 | 图文问答 | **5/5** | 价格、规格、满减、小票合计、不可回答问题（产地） |
-| 视频帧流 | **3 帧抽取 + 4/4 问答** | 0s / 10s / 20s 三帧，回答带时间戳引用；未提及的问题拒答 |
-| pytest | **8 passed** | 离线单测：图片问答、时间线、窗口过滤、upsert、API |
-| 模型 | Qwen3-VL-8B + DeepSeek-V4.1-Flash | 真实 API 调用约 25 秒，明细见 [`results/eval_results.md`](results/eval_results.md) |
+| 视频帧流 | **MP4 抽 3 帧 + 4/4 问答** | OpenCV 从 `stream_demo.mp4` 按 10s 真实解码抽 0s/10s/20s；回答带时间戳引用；未提及的问题拒答 |
+| pytest | **11 passed** | 离线单测：图片问答、时间线、窗口过滤、upsert、MP4 抽帧、视频摄入、API |
+| 模型 | Qwen3-VL-8B + DeepSeek-V4.1-Flash | 真实 API 调用约 31 秒，明细见 [`results/eval_results.md`](results/eval_results.md) |
 
-评测样例是脚本生成的合成中文信息卡，用于验证视觉读取、JSON 解析、时间线存储和 grounding，不代表真实直播画面识别上限。
+评测样例是脚本生成的合成中文信息卡与 25 秒示例 MP4，用于验证视频解码抽帧、视觉读取、JSON 解析、时间线存储和 grounding，不代表真实直播画面识别上限。
 
 ## 它能做什么
 
 - **图文对话**：上传商品图 / 小票 / 标签，提问后只根据可见文字回答；信息不足时回复「图中未显示」。
 - **视频帧流智能体**：
-  1. 每帧调用视觉模型抽取 `scene / visible_text / products / price / promotions / risks`；
-  2. 写入 SQLite 时间线（按 `timestamp_s + source` 去重）；
-  3. 基于最近窗口的帧记录回答问题，返回 `grounded` 与时间戳引用；记录没有的信息明确回复「帧流中未提及」。
+  1. 支持上传 MP4/MOV/WebM，用 OpenCV 按固定时间间隔真实解码抽帧（或通过 API 持续推送实时帧）；
+  2. 每帧调用视觉模型抽取 `scene / visible_text / products / price / promotions / risks`；
+  3. 写入 SQLite 时间线（按 `timestamp_s + source` 去重）；
+  4. 基于最近窗口的帧记录回答问题，返回 `grounded` 与时间戳引用；记录没有的信息明确回复「帧流中未提及」。
 - **Dify / 扣子素材**：`integrations/dify/vision-chat.dsl.yml` 可直接导入 Dify；`integrations/coze/workflow-blueprint.md` 是扣子节点级搭建清单。
 
 ## 架构
 
 ```text
+MP4 视频 ─► OpenCV 按间隔抽帧 (JPEG data URL)
+                              │
 图片/帧 URL ─► VisionClient (OpenAI-compatible VLM, Qwen3-VL)
                     │
                     ├─ 图文问答 ──► grounded 回答 / 拒答
@@ -54,7 +57,7 @@ streamlit run app/ui.py
 ```
 
 - 「图文对话」标签：选内置样例或上传图片，直接提问。
-- 「视频帧流」标签：点击「加载示例帧流」，查看时间线并提问（如「视频里价格和优惠是什么？」）。
+- 「视频帧流」标签：点击「加载示例视频」从 MP4 真实抽帧，或上传自己的视频，设置抽帧间隔后查看时间线并提问（如「视频里价格和优惠是什么？」）。
 
 ### FastAPI
 
@@ -68,7 +71,12 @@ curl -X POST http://127.0.0.1:8000/api/vision/chat \
   -H "Content-Type: application/json" \
   -d '{"image":"assets/samples/qa_price.png","question":"多少钱？"}'
 
-# 摄入一帧
+# 从 MP4 按 10s 间隔抽帧并摄入
+curl -X POST http://127.0.0.1:8000/api/stream/ingest-video \
+  -H "Content-Type: application/json" \
+  -d '{"video":"assets/samples/stream_demo.mp4","interval_s":10,"max_frames":3}'
+
+# 摄入单帧（实时流/截屏）
 curl -X POST http://127.0.0.1:8000/api/stream/frames \
   -H "Content-Type: application/json" \
   -d '{"timestamp_s":0,"image":"assets/samples/stream_00.png","source":"demo"}'
@@ -89,22 +97,23 @@ curl "http://127.0.0.1:8000/api/stream/timeline?window_s=60"
 ```bash
 pytest -q
 python scripts/evaluate.py   # 需要真实视觉/文本模型 API key
-python scripts/make_samples.py  # 重新生成 8 张样例图
+python scripts/make_samples.py  # 重新生成 8 张样例图 + 25s 示例 MP4
 ```
 
 ## 项目结构
 
 ```text
 app/
-  agent.py        # FramePilotAgent：图文问答 + 帧流摄入 + 时间线问答
-  api.py          # FastAPI：/api/vision/chat, /api/stream/*
-  ui.py           # Streamlit 两标签界面
+  agent.py        # FramePilotAgent：图文问答 + 帧流摄入 + 视频抽帧 + 时间线问答
+  api.py          # FastAPI：/api/vision/chat, /api/stream/*, /api/stream/ingest-video
+  ui.py           # Streamlit 两标签界面（图片问答 / 视频上传与帧流）
   store.py        # SQLite 帧时间线，upsert + 时间窗口过滤
+  video.py        # OpenCV 解码 MP4，按时间间隔抽帧为 JPEG data URL
   vision.py       # OpenAI 兼容视觉客户端 + JSON 解析 + 拒答/引用 prompt
   schemas.py      # Pydantic 模型
 scripts/
-  evaluate.py     # 真实 VLM 评测（5 图文 + 4 帧流问答）
-  make_samples.py # 生成合成测试卡片
+  evaluate.py     # 真实 VLM 评测（5 图文 + MP4 抽帧 + 4 帧流问答）
+  make_samples.py # 生成合成测试卡片 + 示例 MP4
 integrations/
   dify/vision-chat.dsl.yml
   coze/workflow-blueprint.md
@@ -114,7 +123,9 @@ results/eval_results.md
 
 ## 已知边界
 
-- 评测图是合成清晰的文字卡片；真实直播画面有模糊、遮挡、运动，需要另做抽帧清晰度筛选。
+- 评测图是合成清晰的文字卡片，示例视频也是由这 3 张卡片拼成 25 秒 MP4；真实直播画面有模糊、遮挡、运动，需要另做清晰度筛选/场景切帧。
+- 视频摄入目前按固定时间间隔抽帧（OpenCV）；RTSP/WebSocket 等实时流可直接调用 `/api/stream/frames` 推送，不是 ffmpeg 全量转码管线。
+- Dify DSL 只通过 YAML 结构校验、扣子仅为节点级搭建清单，均未在真实平台账号内导入或实际搭建。
 - 时间线目前用 SQLite（单机）；多实例部署需换 PostgreSQL/Redis，并处理并发帧写入与去重。
 - 帧流问答依赖观察记录质量；若 VLM 把价格/文字读错，后续回答也会沿用它，因此评测必须逐帧检查。
 - 未接鉴权、限流与成本预算；接入生产前应在网关层加。

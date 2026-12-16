@@ -6,6 +6,7 @@ from app.agent import FramePilotAgent
 from app.api import create_app
 from app.schemas import ChatAnswer, Citation, FrameObservation
 from app.store import FrameStore
+from app.video import extract_video_frames
 
 
 class FakeVision:
@@ -109,6 +110,39 @@ def test_api_health_and_stream_flow() -> None:
     answer = client.post("/api/stream/ask", json={"question": "多少钱"})
     assert answer.status_code == 200
     assert answer.json()["grounded"] is True
+
+
+def test_extract_video_frames_from_mp4() -> None:
+    frames = extract_video_frames(
+        "assets/samples/stream_demo.mp4", interval_s=10, max_frames=3
+    )
+    assert [f.timestamp_s for f in frames] == [0.0, 10.0, 20.0]
+    assert all(f.data_url.startswith("data:image/jpeg;base64,") for f in frames)
+
+
+def test_ingest_video_builds_timeline() -> None:
+    agent = make_agent()
+    records = agent.ingest_video(
+        "assets/samples/stream_demo.mp4", interval_s=10, max_frames=3
+    )
+    assert [r.timestamp_s for r in records] == [0.0, 10.0, 20.0]
+    assert all(r.source == "stream_demo.mp4" for r in records)
+    assert len(agent.timeline()) == 3
+
+
+def test_api_ingest_video() -> None:
+    client = TestClient(create_app(make_agent()))
+    resp = client.post(
+        "/api/stream/ingest-video",
+        json={
+            "video": "assets/samples/stream_demo.mp4",
+            "interval_s": 10,
+            "max_frames": 3,
+        },
+    )
+    assert resp.status_code == 200
+    assert [item["timestamp_s"] for item in resp.json()] == [0.0, 10.0, 20.0]
+    assert len(client.get("/api/stream/timeline").json()) == 3
 
 
 def test_api_validation_requires_image() -> None:

@@ -40,6 +40,32 @@ def card(filename: str, title: str, lines: list[str], accent: str = "#b00020") -
     img.save(OUT / filename)
 
 
+def make_sample_video() -> None:
+    try:
+        import cv2  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError(
+            "opencv-python-headless is required to generate the sample MP4"
+        ) from exc
+    sources = ["stream_00.png", "stream_10.png", "stream_20.png"]
+    frames = [cv2.imread(str(OUT / name)) for name in sources]
+    if any(frame is None for frame in frames):
+        raise RuntimeError("sample frame images are missing; generate cards first")
+    path = OUT / "stream_demo.mp4"
+    fps = 4.0
+    writer = cv2.VideoWriter(
+        str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (900, 580)
+    )
+    if not writer.isOpened():
+        raise RuntimeError("OpenCV could not open an MP4 writer (mp4v)")
+    for index in range(100):
+        timestamp = index / fps
+        frame_index = 0 if timestamp < 10 else 1 if timestamp < 20 else 2
+        writer.write(frames[frame_index])
+    writer.release()
+    print(f"Wrote sample video: {path}")
+
+
 def main() -> int:
     # 5 image-QA fixtures
     card("qa_price.png", "山茶花精华液", ["规格：30ml", "新品价：¥199"], "#8a3a12")
@@ -53,7 +79,8 @@ def main() -> int:
     card("stream_10.png", "直播画面 · 10s", ["限时优惠：买一送一", "到手价：¥199"], "#b00020")
     card("stream_20.png", "直播画面 · 20s", ["扫码领券", "满 200 减 30"], "#1a5fb4")
 
-    print(f"Wrote 8 sample images to {OUT}")
+    make_sample_video()
+    print(f"Wrote 8 sample images and 1 sample MP4 to {OUT}")
     return 0
 
 

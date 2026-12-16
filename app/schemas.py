@@ -50,6 +50,13 @@ class StreamQuestion(BaseModel):
     window_s: float | None = None
 
 
+class VideoInput(BaseModel):
+    video: str
+    interval_s: float = Field(default=10.0, gt=0)
+    max_frames: int = Field(default=12, ge=1, le=60)
+    source: str = ""
+
+
 class FrameRecord(FrameObservation):
     source: str = ""
 

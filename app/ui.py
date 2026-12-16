@@ -44,7 +44,7 @@ def main() -> None:
         st.write("API 密钥：", "已配置" if os.getenv("OPENAI_API_KEY") else "未配置")
         st.markdown("---")
         st.markdown("**功能**")
-        st.markdown("- 图文问答：只依据图片可见内容回答，缺失信息拒答\n- 视频帧流：逐帧抽取观察 → SQLite 时间线 → 带时间戳引用问答")
+        st.markdown("- 图文问答：只依据图片可见内容回答，缺失信息拒答\n- 视频帧流：上传 MP4 按时间间隔抽帧 → 视觉观察 → SQLite 时间线 → 带时间戳引用问答")
 
     agent = get_agent()
     if agent is None:
@@ -102,22 +102,58 @@ def main() -> None:
                         Path(tmp_path).unlink(missing_ok=True)
 
     with tab_stream:
-        st.subheader("按时间戳摄入视频帧 → 形成时间线 → 基于时间线提问")
+        st.subheader("上传视频 / 接入帧流 → 抽帧观察 → SQLite 时间线 → 提问")
         col1, col2 = st.columns([1, 2])
         with col1:
-            if st.button("加载示例帧流（0s / 10s / 20s）", use_container_width=True):
+            if st.button("加载示例视频（MP4 抽帧 0/10/20s）", use_container_width=True):
                 agent.store.clear()
                 st.session_state.stream_log = []
-                for ts, name in [
-                    (0.0, "stream_00.png"),
-                    (10.0, "stream_10.png"),
-                    (20.0, "stream_20.png"),
-                ]:
-                    with st.spinner(f"解析 {ts:.0f}s 帧…"):
-                        rec = agent.ingest_frame(ts, str(SAMPLES / name), source="sample")
-                        st.session_state.stream_log.append(rec.model_dump())
-                st.success("已写入 3 帧")
-            st.caption("也可以用 API 向 /api/stream/frames 持续推送实时帧。")
+                with st.spinner("解码 MP4 并按 10s 间隔抽取 3 帧…"):
+                    records = agent.ingest_video(
+                        str(SAMPLES / "stream_demo.mp4"),
+                        interval_s=10.0,
+                        max_frames=3,
+                        source="stream_demo.mp4",
+                    )
+                    st.session_state.stream_log = [r.model_dump() for r in records]
+                st.success(f"已写入 {len(records)} 帧")
+
+            uploaded_video = st.file_uploader(
+                "上传视频（MP4 / MOV / WebM）", type=["mp4", "mov", "webm", "mkv"]
+            )
+            interval_s = st.number_input(
+                "抽帧间隔（秒）", min_value=1.0, value=10.0, step=1.0
+            )
+            max_frames = st.number_input(
+                "最多抽帧数", min_value=1, max_value=30, value=6, step=1
+            )
+            if st.button("抽帧并摄入上传视频", use_container_width=True):
+                if uploaded_video is None:
+                    st.warning("请先上传一个视频文件。")
+                else:
+                    import tempfile
+
+                    suffix = Path(uploaded_video.name).suffix or ".mp4"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
+                        f.write(uploaded_video.getvalue())
+                        tmp_video = f.name
+                    try:
+                        agent.store.clear()
+                        st.session_state.stream_log = []
+                        with st.spinner("解码视频并逐帧调用视觉模型…"):
+                            records = agent.ingest_video(
+                                tmp_video,
+                                interval_s=float(interval_s),
+                                max_frames=int(max_frames),
+                                source=uploaded_video.name,
+                            )
+                        st.session_state.stream_log = [r.model_dump() for r in records]
+                        st.success(f"已从 {uploaded_video.name} 抽取并写入 {len(records)} 帧")
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"抽帧或解析失败：{exc}")
+                    finally:
+                        Path(tmp_video).unlink(missing_ok=True)
+            st.caption("也可以用 API 向 /api/stream/frames 推送实时帧，或向 /api/stream/ingest-video 提交视频路径。")
 
         with col2:
             records = agent.timeline()

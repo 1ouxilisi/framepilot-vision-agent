@@ -5,7 +5,14 @@ import os
 from fastapi import FastAPI, HTTPException, Query
 
 from .agent import FramePilotAgent
-from .schemas import ChatAnswer, FrameInput, FrameRecord, ImageQuestion, StreamQuestion
+from .schemas import (
+    ChatAnswer,
+    FrameInput,
+    FrameRecord,
+    ImageQuestion,
+    StreamQuestion,
+    VideoInput,
+)
 from .store import FrameStore
 from .vision import OpenAIVisionClient
 
@@ -52,6 +59,18 @@ def create_app(agent: FramePilotAgent | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return get_agent().ingest_frame(payload.timestamp_s, image, source=payload.source)
+
+    @app.post("/api/stream/ingest-video", response_model=list[FrameRecord])
+    def ingest_video(payload: VideoInput) -> list[FrameRecord]:
+        try:
+            return get_agent().ingest_video(
+                payload.video,
+                interval_s=payload.interval_s,
+                max_frames=payload.max_frames,
+                source=payload.source,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/stream/timeline", response_model=list[FrameRecord])
     def timeline(
