@@ -95,7 +95,7 @@ curl "http://127.0.0.1:8000/api/stream/timeline?window_s=60"
 ## 复跑评测与测试
 
 ```bash
-pytest -q
+python -m pytest -q
 python scripts/evaluate.py   # 需要真实视觉/文本模型 API key
 python scripts/make_samples.py  # 重新生成 8 张样例图 + 25s 示例 MP4
 ```
