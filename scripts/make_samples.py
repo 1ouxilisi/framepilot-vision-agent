@@ -73,6 +73,12 @@ def main() -> int:
     card("qa_promo.png", "周末特惠", ["满 200 减 30", "活动至 12 月 20 日"], "#8a3a12")
     card("qa_receipt.png", "收银小票", ["山茶花精华液  ¥199", "便携榨汁杯    ¥169", "合计          ¥368"], "#333333")
     card("qa_unknown.png", "山茶花精华液", ["净含量：30ml"], "#1a5fb4")
+    # --- v2 fixtures (added 2026-12-21; VLM run pending, OCR baseline runs offline) ---
+    card("qa_label.png", "柠檬气泡水", ["配料：水、白砂糖、柠檬酸", "净含量：500ml", "保质期：12 个月"], "#1a5fb4")
+    card("qa_coupon.png", "店铺优惠券", ["满 300 减 50", "有效期至 2027 年 1 月 31 日", "仅限线上使用"], "#b00020")
+    card("qa_invoice.png", "收银小票", ["办公椅    ¥599", "运费      ¥20", "合计      ¥619"], "#333333")
+    card("qa_battery.png", "蓝牙耳机", ["续航：36 小时", "防水等级：IPX5"], "#1a5fb4")
+    card("qa_hallucinate.png", "维生素 C 片", ["规格：100 片 / 瓶"], "#8a3a12")
 
     # 3 frame-stream fixtures (timeline 0s / 10s / 20s)
     card("stream_00.png", "直播画面 · 00s", ["山茶花精华液 30ml", "新品价：¥199"], "#8a3a12")
@@ -80,7 +86,7 @@ def main() -> int:
     card("stream_20.png", "直播画面 · 20s", ["扫码领券", "满 200 减 30"], "#1a5fb4")
 
     make_sample_video()
-    print(f"Wrote 8 sample images and 1 sample MP4 to {OUT}")
+    print(f"Wrote 13 sample images and 1 sample MP4 to {OUT}")
     return 0
 
 

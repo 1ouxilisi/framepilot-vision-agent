@@ -57,6 +57,32 @@ IMAGE_CASES = [
         "question": "这个产品的产地是哪里？",
         "refuse": True,
     },
+    # --- v2 cases (added 2026-12-21; real-VLM results pending, OCR baseline covers them offline) ---
+    {
+        "image": "qa_label.png",
+        "question": "这瓶饮料的保质期是多久？",
+        "expect_groups": [["12"]],
+    },
+    {
+        "image": "qa_coupon.png",
+        "question": "这张券满多少可以减 50？",
+        "expect_groups": [["300"]],
+    },
+    {
+        "image": "qa_invoice.png",
+        "question": "这张小票合计多少钱？",
+        "expect_groups": [["619"]],
+    },
+    {
+        "image": "qa_battery.png",
+        "question": "这款耳机的续航时间是多久？",
+        "expect_groups": [["36"]],
+    },
+    {
+        "image": "qa_hallucinate.png",
+        "question": "这瓶维生素 C 片的保质期是多久？",
+        "refuse": True,
+    },
 ]
 
 STREAM_CASES = [
@@ -74,6 +100,23 @@ STREAM_CASES = [
     },
     {
         "question": "视频里有没有提到发货地？",
+        "refuse": True,
+    },
+    # --- v2 stream cases (added 2026-12-21; real-VLM run pending) ---
+    {
+        "question": "视频里 10 秒时提到的优惠是什么？",
+        "expect_groups": [["买一送一", "买 1 送 1"]],
+    },
+    {
+        "question": "视频里满 200 减 30 的券怎么领？",
+        "expect_groups": [["扫码"]],
+    },
+    {
+        "question": "视频里山茶花精华液的到手价是多少？",
+        "expect_groups": [["199"]],
+    },
+    {
+        "question": "视频里有没有提到品牌代言人？",
         "refuse": True,
     },
 ]
