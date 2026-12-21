@@ -76,6 +76,8 @@ more regex — and the refusal cases are exactly where a VLM can still hallucina
 Typical fit: e-commerce catalogue QA, receipt/invoice field checks, and live-stream monitoring
 where "cite the frame or say it isn't there" matters.
 
+**Commercials:** fixed price agreed on scope and acceptance before kick-off. Typical full delivery: USD 4k–11k / ¥30,000–80,000 (3–6 weeks); the one-week plan above is quoted as a fixed-scope pilot. Rates: https://1ouxilisi.github.io/services-en.html
+
 ## Limits
 
 - Fixtures are clean synthetic cards; real footage has blur, occlusion and motion — sharpness
