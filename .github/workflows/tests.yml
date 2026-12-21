@@ -17,3 +17,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run tests
         run: python -m pytest -q
+      - name: Install OCR baseline tools
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-chi-sim
+      - name: OCR + regex baseline
+        run: python scripts/ablation.py --out /tmp/ablation.md
