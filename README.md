@@ -8,6 +8,8 @@
 
 > English README: [`README.en.md`](README.en.md) · 英文案例页（1 页）: [`CASE_STUDY.md`](CASE_STUDY.md) · OCR 基线对比: [`results/ablation.md`](results/ablation.md)
 
+> **四项目 LLM 系列**：[Spruce RAG](https://github.com/1ouxilisi/spruce-rag-qa) · [TaskPilot](https://github.com/1ouxilisi/taskpilot-langgraph-agent) · [LeadFlow](https://github.com/1ouxilisi/leadflow-ai-automation) · FramePilot（本仓库） — 四项目案例合订 PDF：[case-studies-en.pdf](https://1ouxilisi.github.io/case-studies-en.pdf)
+
 ## 结果（真实视觉模型，非 mock）
 
 | 项目 | 结果 | 说明 |
