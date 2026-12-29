@@ -42,7 +42,7 @@ pip install -r requirements.txt
 cp .env.example .env        # 填 OPENAI_API_KEY；可改 VISION_MODEL / TEXT_MODEL
 
 streamlit run app/ui.py     # 图文对话 / 视频帧流两个标签
-uvi­corn app.api:app --reload --port 8000
+uvicorn app.api:app --reload --port 8000
 
 python -m pytest -q
 python scripts/evaluate.py   # 需真实视觉/文本模型 API key
@@ -50,7 +50,16 @@ python scripts/ablation.py   # 离线 OCR 基线（需 tesseract + chi_sim）
 python scripts/make_samples.py  # 重建 13 张样例图 + 25s 视频
 ```
 
-API：`POST /api/vision/chat`、`POST /api/stream/ingest-video`、`POST /api/stream/frames`、`POST /api/stream/ask`、`GET /api/stream/timeline`。`image` 支持 http(s) URL、`data:image/...`、本地路径或裸 base64。完整 curl 示例见原版文档或 `/docs`。
+API：`POST /api/vision/chat`、`POST /api/stream/ingest-video`、`POST /api/stream/frames`、`POST /api/stream/ask`、`GET /api/stream/timeline`。`image` 支持 http(s) URL、`data:image/...`、本地路径或裸 base64。
+
+```bash
+# 图文问答
+curl -X POST http://127.0.0.1:8000/api/vision/chat -H "Content-Type: application/json" \
+  -d '{"image":"assets/samples/qa_price.png","question":"多少钱？"}'
+# 从 MP4 按 10s 抽帧并摄入
+curl -X POST http://127.0.0.1:8000/api/stream/ingest-video -H "Content-Type: application/json" \
+  -d '{"video":"assets/samples/stream_demo.mp4","interval_s":10,"max_frames":3}'
+```
 
 ---
 
